@@ -1,0 +1,6 @@
+{
+  "name": "Dynamic Island",
+  "description": "Android uchun interaktiv Dynamic Island, jonli faoliyatlar, aqlli bildirishnomalar, AI yordamchi va Now Bar ilovasi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

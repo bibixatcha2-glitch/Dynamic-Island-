@@ -1,0 +1,52 @@
+<resources>
+    <string name="app_name">Dynamic Island</string>
+    <string name="notification_listener_label">Dynamic Island Bildirishnomalar</string>
+    <string name="overlay_channel_name">Dynamic Island Xizmati</string>
+    <string name="overlay_channel_desc">Ekranning yuqori qismida interaktiv orolchani ko‘rsatish uchun</string>
+    <string name="overlay_notif_title">Dynamic Island faol</string>
+    <string name="overlay_notif_text">Jonli faoliyatlar va bildirishnomalar kuzatilmoqda</string>
+
+    <!-- Navigation -->
+    <string name="nav_island">Orolcha</string>
+    <string name="nav_modules">Faoliyat</string>
+    <string name="nav_ai">AI Studio</string>
+    <string name="nav_settings">Sozlamalar</string>
+
+    <!-- Island States -->
+    <string name="mode_hidden">Yashirin</string>
+    <string name="mode_minimal">Minimal</string>
+    <string name="mode_compact">Kichik</string>
+    <string name="mode_expanded">Kengaytirilgan</string>
+    <string name="mode_dual">Ikki faoliyat</string>
+    <string name="mode_now_bar">Now Bar</string>
+
+    <!-- Overlay Permissions -->
+    <string name="perm_overlay_title">Boshqa ilovalar ustida ko‘rsatish</string>
+    <string name="perm_overlay_desc">Orolcha tizim bo‘ylab kamera kesigi atrofida ishlashi uchun ruxsat bering</string>
+    <string name="perm_notif_title">Bildirishnomalarni o‘qish</string>
+    <string name="perm_notif_desc">Telegram, WhatsApp va Instagram xabarlarini orolchada ko‘rsatish uchun</string>
+    <string name="perm_granted">Faol</string>
+    <string name="perm_enable">Yoqish</string>
+    <string name="overlay_start">Orolchani yoqish</string>
+    <string name="overlay_stop">Orolchani o‘chirish</string>
+
+    <!-- Common -->
+    <string name="action_show_in_island">Orolchada ko‘rsatish</string>
+    <string name="action_copy">Nusxalash</string>
+    <string name="action_clear">Tozalash</string>
+    <string name="action_retry">Qayta urinish</string>
+    <string name="cd_album_art">Albom muqovasi</string>
+    <string name="cd_caller_avatar">Qo‘ng‘iroq qiluvchi rasmi</string>
+    <string name="cd_play_pause">Ijro etish yoki pauza</string>
+    <string name="cd_prev_track">Oldingi trek</string>
+    <string name="cd_next_track">Keyingi trek</string>
+    <string name="cd_accept_call">Qo‘ng‘iroqni qabul qilish</string>
+    <string name="cd_decline_call">Qo‘ng‘iroqni yakunlash</string>
+    <string name="cd_mute_call">Ovozni o‘chirish</string>
+    <string name="cd_island_backdrop">Dynamic Island fon tasviri</string>
+    <string name="cd_close">Yopish</string>
+    <string name="cd_send">Yuborish</string>
+    <string name="cd_voice_input">Ovozli kiritish</string>
+    <string name="cd_swap_langs">Tillarni almashtirish</string>
+    <string name="cd_flashlight">Chiroqni yoqish yoki o‘chirish</string>
+</resources>
