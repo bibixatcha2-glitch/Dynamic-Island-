@@ -27,21 +27,28 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.model.AccentPreset
 import com.example.model.AnimationStyle
+import com.example.model.CutoutStyle
 import com.example.model.IslandActivity
 import com.example.model.IslandMode
 import com.example.model.IslandSettings
@@ -65,6 +72,8 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val accent = settings.accentPreset.color
+    val view = LocalView.current
+    var detectMessage by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -156,6 +165,70 @@ fun SettingsScreen(
                 }
                 SettingToggleRow("Samsung Now Bar uslubi", "Qulflangan ekran pastki paneli ko‘rinishi", settings.nowBarStyle) { v ->
                     onUpdateSettings { it.copy(nowBarStyle = v) }
+                }
+            }
+        }
+
+        // 1b. Camera Cutout Type (Punch-hole vs Waterdrop/U-V Notch)
+        item {
+            SettingsCard(title = "Kamera kesigi turi") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CutoutStyle.entries.forEach { style ->
+                        val selected = settings.cutoutStyle == style
+                        Surface(
+                            onClick = { onUpdateSettings { it.copy(cutoutStyle = style) } },
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (selected) accent.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceVariant,
+                            border = BorderStroke(1.dp, if (selected) accent else Color.Transparent),
+                            modifier = Modifier.fillMaxWidth().testTag("cutout_${style.name.lowercase()}")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(style.labelUz, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                                    Text(style.descUz, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                if (selected) Icon(Icons.Rounded.CheckCircle, null, tint = accent, modifier = Modifier.size(20.dp))
+                            }
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                                val cutout = view.rootWindowInsets?.displayCutout
+                                val topRect = cutout?.boundingRects?.firstOrNull { it.bottom > 0 && it.top <= 120 }
+                                if (topRect != null) {
+                                    val density = view.resources.displayMetrics.density.coerceAtLeast(1f)
+                                    if (topRect.top <= 4) {
+                                        onUpdateSettings {
+                                            it.copy(cutoutStyle = CutoutStyle.WATERDROP_NOTCH, yOffsetDp = 0f)
+                                        }
+                                        detectMessage = "Birlashgan notch aniqlandi (top=0px) ✓"
+                                    } else {
+                                        val topDp = (topRect.top / density).coerceIn(0f, 48f)
+                                        onUpdateSettings {
+                                            it.copy(cutoutStyle = CutoutStyle.PUNCH_HOLE, yOffsetDp = topDp)
+                                        }
+                                        detectMessage = "Alohida punch-hole aniqlandi (${topDp.toInt()} dp) ✓"
+                                    }
+                                } else {
+                                    detectMessage = "Kesik topilmadi — qo‘lda tanlang"
+                                }
+                            } else {
+                                detectMessage = "Bu funksiya Android 9+ talab qiladi"
+                            }
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth().testTag("auto_detect_cutout")
+                    ) {
+                        Text("Kesikni avtomatik aniqlash")
+                    }
+                    detectMessage?.let { msg ->
+                        Text(msg, style = MaterialTheme.typography.bodySmall, color = AccentMint)
+                    }
                 }
             }
         }

@@ -13,6 +13,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -57,6 +58,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -71,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.model.AnimationStyle
+import com.example.model.CutoutStyle
 import com.example.model.IslandActivity
 import com.example.model.IslandMode
 import com.example.model.IslandSettings
@@ -116,20 +119,27 @@ fun DynamicIslandView(
         )
     }
 
+    val isNotch = settings.cutoutStyle == CutoutStyle.WATERDROP_NOTCH
     val targetWidth = when (mode) {
-        IslandMode.HIDDEN -> 76.dp
-        IslandMode.MINIMAL -> 118.dp * settings.widthScale
+        IslandMode.HIDDEN -> if (isNotch) 52.dp else 76.dp
+        IslandMode.MINIMAL -> (if (isNotch) 108.dp else 118.dp) * settings.widthScale
         IslandMode.COMPACT -> (if (secondaryBubble != null) 184.dp else 212.dp) * settings.widthScale
         IslandMode.EXPANDED -> 344.dp
     }.coerceAtMost(356.dp)
 
     val targetCorner = when (mode) {
+        IslandMode.HIDDEN -> if (isNotch) 22.dp else settings.cornerRadiusDp.dp
         IslandMode.EXPANDED -> (settings.cornerRadiusDp + 6f).coerceIn(22f, 38f).dp
         else -> settings.cornerRadiusDp.dp
     }
 
     val width by animateDpAsState(targetWidth, animationSpec = dpSpec, label = "island_width")
     val corner by animateDpAsState(targetCorner, animationSpec = dpSpec, label = "island_corner")
+    val islandShape = if (isNotch) {
+        RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = corner, bottomEnd = corner)
+    } else {
+        RoundedCornerShape(corner)
+    }
 
     val borderBrush = if (mode == IslandMode.EXPANDED) {
         Brush.linearGradient(
@@ -151,24 +161,29 @@ fun DynamicIslandView(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp),
+            .padding(horizontal = if (isNotch) 0.dp else 8.dp),
         horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = if (isNotch) Alignment.Top else Alignment.CenterVertically
     ) {
+        if (isNotch) {
+            NotchEar(flipHorizontal = false, size = 12.dp)
+        }
         Box(
             modifier = Modifier
                 .testTag("dynamic_island_capsule")
                 .semantics { contentDescription = "Dynamic Island ${mode.labelUz}" }
                 .shadow(
                     elevation = if (mode == IslandMode.EXPANDED) 24.dp else 10.dp,
-                    shape = RoundedCornerShape(corner),
+                    shape = islandShape,
                     ambientColor = accent.copy(alpha = 0.35f),
                     spotColor = accent.copy(alpha = 0.45f)
                 )
                 .width(width)
-                .clip(RoundedCornerShape(corner))
+                .clip(islandShape)
                 .background(IslandPitchBlack)
-                .border(1.dp, borderBrush, RoundedCornerShape(corner))
+                .then(
+                    if (isNotch) Modifier else Modifier.border(1.dp, borderBrush, islandShape)
+                )
                 .pointerInput(mode) {
                     detectVerticalDragGestures { _, dragAmount ->
                         if (dragAmount < -14f) onSwipeUp()
@@ -177,7 +192,8 @@ fun DynamicIslandView(
                 .combinedClickable(
                     onClick = onTap,
                     onLongClick = onLongPress
-                ),
+                )
+                .padding(top = if (isNotch && mode == IslandMode.EXPANDED) 6.dp else 0.dp),
             contentAlignment = Alignment.Center
         ) {
             AnimatedContent(
@@ -196,15 +212,15 @@ fun DynamicIslandView(
                     IslandMode.HIDDEN -> {
                         Box(
                             modifier = Modifier
-                                .height(26.dp)
+                                .height(if (isNotch) 30.dp else 26.dp)
                                 .fillMaxWidth(),
                             contentAlignment = Alignment.Center
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(12.dp)
+                                    .size(if (isNotch) 10.dp else 12.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xFF141824))
+                                    .background(Color(0xFF1A1F2E))
                             )
                         }
                     }
@@ -248,6 +264,9 @@ fun DynamicIslandView(
                     }
                 }
             }
+        }
+        if (isNotch) {
+            NotchEar(flipHorizontal = true, size = 12.dp)
         }
 
         // Detached secondary bubble for Dual Activity mode
@@ -505,5 +524,37 @@ fun SamsungNowBarCard(
             animate = animate,
             callbacks = callbacks
         )
+    }
+}
+
+/**
+ * Draws the subtle inverted concave corner fillet ("ear") so a bezel-merged
+ * waterdrop/U/V camera notch flows smoothly out of the phone's top frame.
+ */
+@Composable
+private fun NotchEar(
+    flipHorizontal: Boolean,
+    size: Dp,
+    modifier: Modifier = Modifier
+) {
+    Canvas(modifier = modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val path = if (!flipHorizontal) {
+            Path().apply {
+                moveTo(w, 0f)
+                lineTo(0f, 0f)
+                quadraticTo(w, 0f, w, h)
+                close()
+            }
+        } else {
+            Path().apply {
+                moveTo(0f, 0f)
+                lineTo(w, 0f)
+                quadraticTo(0f, 0f, 0f, h)
+                close()
+            }
+        }
+        drawPath(path = path, color = IslandPitchBlack)
     }
 }

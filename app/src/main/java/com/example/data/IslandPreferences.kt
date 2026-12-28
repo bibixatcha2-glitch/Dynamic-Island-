@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.example.model.AccentPreset
 import com.example.model.AnimationStyle
+import com.example.model.CutoutStyle
 import com.example.model.IslandSettings
 import com.example.model.MonitoredApp
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +22,7 @@ class IslandPreferences(context: Context) {
         val defaultApps = MonitoredApp.entries.map { it.packageName }.toSet()
         val animName = prefs.getString("animation_style", AnimationStyle.SPRING.name)
         val accentKey = prefs.getString("accent_preset", AccentPreset.VIOLET.key)
+        val cutoutName = prefs.getString("cutout_style", CutoutStyle.PUNCH_HOLE.name)
         return IslandSettings(
             overlayEnabled = prefs.getBoolean("overlay_enabled", false),
             nowBarStyle = prefs.getBoolean("now_bar_style", false),
@@ -34,6 +36,7 @@ class IslandPreferences(context: Context) {
             heightScale = prefs.getFloat("height_scale", 1.0f).coerceIn(0.85f, 1.3f),
             yOffsetDp = prefs.getFloat("y_offset_dp", 12f).coerceIn(0f, 48f),
             cornerRadiusDp = prefs.getFloat("corner_radius_dp", 26f).coerceIn(14f, 36f),
+            cutoutStyle = CutoutStyle.entries.find { it.name == cutoutName } ?: CutoutStyle.PUNCH_HOLE,
             smartNotificationsEnabled = prefs.getBoolean("feat_notif", true),
             smartBatteryEnabled = prefs.getBoolean("feat_battery", true),
             liveWeatherEnabled = prefs.getBoolean("feat_weather", true),
@@ -71,6 +74,7 @@ class IslandPreferences(context: Context) {
             .putFloat("height_scale", s.heightScale)
             .putFloat("y_offset_dp", s.yOffsetDp)
             .putFloat("corner_radius_dp", s.cornerRadiusDp)
+            .putString("cutout_style", s.cutoutStyle.name)
             .putBoolean("feat_notif", s.smartNotificationsEnabled)
             .putBoolean("feat_battery", s.smartBatteryEnabled)
             .putBoolean("feat_weather", s.liveWeatherEnabled)

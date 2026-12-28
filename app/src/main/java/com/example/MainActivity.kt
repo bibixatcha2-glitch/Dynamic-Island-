@@ -255,6 +255,15 @@ private fun DynamicIslandApp(
                                 onSetMode = vm::setIslandMode,
                                 onToggleDual = vm::toggleDualActivity,
                                 onToggleNowBar = vm::toggleNowBarStyle,
+                                onToggleNotchStyle = {
+                                    vm.updateSettings { s ->
+                                        val next = if (s.cutoutStyle == com.example.model.CutoutStyle.WATERDROP_NOTCH)
+                                            com.example.model.CutoutStyle.PUNCH_HOLE
+                                        else
+                                            com.example.model.CutoutStyle.WATERDROP_NOTCH
+                                        s.copy(cutoutStyle = next, nowBarStyle = false)
+                                    }
+                                },
                                 onIslandTap = vm::onIslandTap,
                                 onIslandLongPress = vm::onIslandLongPress,
                                 onIslandSwipeUp = vm::onIslandSwipeUp,

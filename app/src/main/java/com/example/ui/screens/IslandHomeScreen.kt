@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.model.BatteryState
+import com.example.model.CutoutStyle
 import com.example.model.IslandActivity
 import com.example.model.IslandMode
 import com.example.model.IslandSettings
@@ -115,6 +116,7 @@ fun IslandHomeScreen(
     onSetMode: (IslandMode) -> Unit,
     onToggleDual: () -> Unit,
     onToggleNowBar: (Boolean) -> Unit,
+    onToggleNotchStyle: () -> Unit,
     onIslandTap: () -> Unit,
     onIslandLongPress: () -> Unit,
     onIslandSwipeUp: () -> Unit,
@@ -313,6 +315,15 @@ fun IslandHomeScreen(
                         accent = AccentCyan,
                         testTag = "mode_now_bar",
                         onClick = { onToggleNowBar(!settings.nowBarStyle) }
+                    )
+                }
+                item {
+                    ModePill(
+                        label = if (settings.cutoutStyle == CutoutStyle.WATERDROP_NOTCH) "Tomchi notch ✓" else "Tomchi notch",
+                        selected = settings.cutoutStyle == CutoutStyle.WATERDROP_NOTCH,
+                        accent = AccentMagenta,
+                        testTag = "mode_waterdrop_notch",
+                        onClick = onToggleNotchStyle
                     )
                 }
             }
@@ -559,18 +570,24 @@ private fun InteractiveIslandStage(
         )
 
         if (!settings.nowBarStyle) {
-            // Top Status Bar + Dynamic Island around Camera Cutout
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = settings.yOffsetDp.coerceIn(6f, 24f).dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                if (mode != IslandMode.EXPANDED) {
+            val isNotch = settings.cutoutStyle == CutoutStyle.WATERDROP_NOTCH
+            if (isNotch) {
+                // Flush bezel-merged waterdrop / U-V notch layout
+                Box(modifier = Modifier.fillMaxSize()) {
+                    // Thin black top bezel rim matching hardware frame
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(4.dp)
+                            .background(Color.Black)
+                            .align(Alignment.TopCenter)
+                    )
+                    // Status bar info placed cleanly left & right of the notch
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 24.dp, vertical = 4.dp),
+                            .padding(horizontal = 24.dp, vertical = 10.dp)
+                            .align(Alignment.TopCenter),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -580,33 +597,95 @@ private fun InteractiveIslandStage(
                                 fontFamily = JetBrainsMonoFontFamily,
                                 fontWeight = FontWeight.Bold
                             ),
-                            color = Color.White
+                            color = if (mode == IslandMode.EXPANDED) Color.Transparent else Color.White
                         )
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Rounded.SignalCellularAlt, null, tint = Color.White, modifier = Modifier.size(15.dp))
-                            Icon(Icons.Rounded.Wifi, null, tint = Color.White, modifier = Modifier.size(15.dp))
+                            Icon(
+                                Icons.Rounded.SignalCellularAlt,
+                                null,
+                                tint = if (mode == IslandMode.EXPANDED) Color.Transparent else Color.White,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Icon(
+                                Icons.Rounded.Wifi,
+                                null,
+                                tint = if (mode == IslandMode.EXPANDED) Color.Transparent else Color.White,
+                                modifier = Modifier.size(15.dp)
+                            )
                             Text(
                                 "$batteryLevel%",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = Color.White
+                                color = if (mode == IslandMode.EXPANDED) Color.Transparent else Color.White
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.height(6.dp))
+                    DynamicIslandView(
+                        mode = mode,
+                        activity = activity,
+                        secondaryBubble = secondaryBubble,
+                        settings = settings,
+                        onTap = onTap,
+                        onLongPress = onLongPress,
+                        onSwipeUp = onSwipeUp,
+                        callbacks = callbacks,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = 2.dp)
+                    )
                 }
-                DynamicIslandView(
-                    mode = mode,
-                    activity = activity,
-                    secondaryBubble = secondaryBubble,
-                    settings = settings,
-                    onTap = onTap,
-                    onLongPress = onLongPress,
-                    onSwipeUp = onSwipeUp,
-                    callbacks = callbacks
-                )
+            } else {
+                // Top Status Bar + floating Punch-hole Dynamic Island
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(top = settings.yOffsetDp.coerceIn(6f, 24f).dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    if (mode != IslandMode.EXPANDED) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 24.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "09:41",
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = Color.White
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Rounded.SignalCellularAlt, null, tint = Color.White, modifier = Modifier.size(15.dp))
+                                Icon(Icons.Rounded.Wifi, null, tint = Color.White, modifier = Modifier.size(15.dp))
+                                Text(
+                                    "$batteryLevel%",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                    }
+                    DynamicIslandView(
+                        mode = mode,
+                        activity = activity,
+                        secondaryBubble = secondaryBubble,
+                        settings = settings,
+                        onTap = onTap,
+                        onLongPress = onLongPress,
+                        onSwipeUp = onSwipeUp,
+                        callbacks = callbacks
+                    )
+                }
             }
         } else {
             // Samsung Now Bar (Lock Screen & AOD style)

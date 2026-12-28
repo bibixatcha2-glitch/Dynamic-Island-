@@ -28,6 +28,7 @@ import androidx.core.app.NotificationCompat
 import com.example.MainActivity
 import com.example.R
 import com.example.data.IslandStateBus
+import com.example.model.CutoutStyle
 import com.example.model.IslandActivity
 import com.example.model.IslandMode
 import com.example.model.IslandSettings
@@ -359,29 +360,47 @@ class DynamicIslandOverlayService : Service() {
             IslandActivity.Idle -> Triple("Dynamic Island", "Faol va tayyor", "#A855F7")
         }
 
+        val isNotch = !settings.nowBarStyle && settings.cutoutStyle == CutoutStyle.WATERDROP_NOTCH
         titleView?.text = title
         subtitleView?.text = sub
         subtitleView?.visibility = if (isExpanded) View.VISIBLE else View.GONE
         (dotView?.background as? GradientDrawable)?.setColor(Color.parseColor(dotHex))
+        pill.setPadding(
+            dp(16f),
+            if (isNotch) dp(12f) else dp(8f),
+            dp(16f),
+            dp(10f)
+        )
         (pill.background as? GradientDrawable)?.apply {
-            cornerRadius = dp(settings.cornerRadiusDp).toFloat()
-            setStroke(
-                dp(1f),
-                if (isExpanded) Color.parseColor("#66A855F7") else Color.parseColor("#33FFFFFF")
-            )
+            val r = dp(settings.cornerRadiusDp).toFloat()
+            if (isNotch) {
+                // Flat top edge merges cleanly into bezel-attached waterdrop/U/V notch.
+                cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, r, r, r, r)
+                setStroke(0, Color.TRANSPARENT)
+            } else {
+                cornerRadius = r
+                setStroke(
+                    dp(1f),
+                    if (isExpanded) Color.parseColor("#66A855F7") else Color.parseColor("#33FFFFFF")
+                )
+            }
         }
 
         val targetWidthDp = when (mode) {
-            IslandMode.MINIMAL -> 112f * settings.widthScale
+            IslandMode.MINIMAL -> if (isNotch) 96f * settings.widthScale else 112f * settings.widthScale
             IslandMode.COMPACT -> 196f * settings.widthScale
             IslandMode.EXPANDED -> 320f * settings.widthScale
-            IslandMode.HIDDEN -> 0f
+            IslandMode.HIDDEN -> if (isNotch) 52f else 0f
         }
         val lp = (pill.layoutParams as? WindowManager.LayoutParams) ?: return
         lp.width = dp(targetWidthDp.coerceAtMost(360f))
         lp.gravity = if (settings.nowBarStyle) Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
         else Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        lp.y = if (settings.nowBarStyle) dp(28f) else dp(settings.yOffsetDp)
+        lp.y = when {
+            settings.nowBarStyle -> dp(28f)
+            isNotch -> 0
+            else -> dp(settings.yOffsetDp)
+        }
         runCatching { wm.updateViewLayout(pill, lp) }
 
         if (!settings.batterySaver) {

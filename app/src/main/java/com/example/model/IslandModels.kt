@@ -21,6 +21,11 @@ enum class IslandMode(val labelUz: String) {
     EXPANDED("Kengaytirilgan")
 }
 
+enum class CutoutStyle(val labelUz: String, val descUz: String) {
+    PUNCH_HOLE("Alohida kesik", "Ekranda suzib yuruvchi teshik (Punch-hole)"),
+    WATERDROP_NOTCH("Birlashgan notch", "Ramka bilan birlashgan tomchi kamera (U/V)")
+}
+
 enum class AnimationStyle(val labelUz: String, val descUz: String) {
     SPRING("Bahor (Spring)", "Elastik va jonli sakrash"),
     SMOOTH("Silliq (Smooth)", "Sokkin va ravon o‘tish"),
@@ -294,6 +299,7 @@ data class IslandSettings(
     val heightScale: Float = 1.0f, // 0.85f..1.3f
     val yOffsetDp: Float = 12f, // 0f..48f
     val cornerRadiusDp: Float = 26f, // 14f..36f
+    val cutoutStyle: CutoutStyle = CutoutStyle.PUNCH_HOLE,
     val smartNotificationsEnabled: Boolean = true,
     val smartBatteryEnabled: Boolean = true,
     val liveWeatherEnabled: Boolean = true,
